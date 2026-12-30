@@ -22,7 +22,7 @@ PRODUCTS = [
     Product("pengki", "Sapu dan Pengki", 12_000, "pengki.jpg", "set"),
     Product("pedal10", "Tempat Sampah Pedal 10 Liter", 15_000, "pedal10.jpg"),
     Product("pedal20", "Tempat Sampah Pedal 20 Liter", 25_000, "pedal20.jpg"),
-    Product("bluetooth", "Lampu Pintar Bluetooth Rabit", 15_000, "bluetooth.jpg"),
+    Product("bluetooth", "Lampu Pintar Bluetooth", 15_000, "bluetooth.jpg"),
     Product("wifi", "Lampu Pintar Wi-Fi", 25_000, "wifi.jpg"),
     Product("setrika", "Setrika", 25_000, "setrika.jpg"),
     Product("pengering", "Pengering Rambut", 25_000, "pengering.jpg"),
@@ -32,8 +32,22 @@ PRODUCTS = [
     Product("telur", "Pengukus Telur", 25_000, "telur.jpg"),
     Product("nasi", "Magic Com Mini", 25_000, "nasi.jpg"),
     Product("panci", "Panci Listrik Multifungsi", 20_000, "panci.jpg"),
-    Product("plastik50", "Plastik Sampah 50 × 60 cm", 15_000, "plastik.jpg", "kemasan", False),
-    Product("plastik70", "Plastik Sampah 70 × 90 cm", 15_000, "plastik.jpg", "kemasan", False),
+    Product(
+        "plastik50",
+        "Plastik Sampah 50 × 60 cm",
+        15_000,
+        "plastik.jpg",
+        "kemasan",
+        False,
+    ),
+    Product(
+        "plastik70",
+        "Plastik Sampah 70 × 90 cm",
+        15_000,
+        "plastik.jpg",
+        "kemasan",
+        False,
+    ),
 ]
 BY_ID = {product.id: product for product in PRODUCTS}
 
@@ -44,10 +58,19 @@ def paket(key: str, nama: str, harga: int, *items: str) -> Product:
 
 
 BUNDLES = [
-    paket("kebersihan_komplit", "Kebersihan Komplit", 32_000, "pedal10", "pengki", "laundry"),
+    paket(
+        "kebersihan_komplit",
+        "Kebersihan Komplit",
+        32_000,
+        "pedal10",
+        "pengki",
+        "laundry",
+    ),
     paket("perawatan_pakaian", "Perawatan Pakaian", 31_000, "setrika", "laundry"),
     paket("kamar_praktis", "Kamar Praktis", 30_000, "pengki", "laundry", "bluetooth"),
-    paket("kamar_praktis_plus", "Kamar Praktis Plus", 40_000, "pengki", "laundry", "wifi"),
+    paket(
+        "kamar_praktis_plus", "Kamar Praktis Plus", 40_000, "pengki", "laundry", "wifi"
+    ),
     paket("kebersihan", "Kebersihan", 25_000, "pedal10", "pengki"),
     paket("kebersihan_plus", "Kebersihan Plus", 35_000, "pedal20", "pengki"),
     paket("sarapan", "Sarapan", 40_000, "teko", "telur"),

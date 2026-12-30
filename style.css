@@ -192,7 +192,7 @@
 .cart-notice {
     position: fixed;
     z-index: 1100;
-    bottom: max(24px, env(safe-area-inset-bottom));
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px);
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
@@ -271,7 +271,7 @@
 #atas-katalog { scroll-margin-top: 180px; }
 .st-key-home a.back-to-top {
     position: fixed;
-    right: max(16px, env(safe-area-inset-right));
+    left: calc(50% - 23px);
     bottom: max(16px, env(safe-area-inset-bottom));
     z-index: 21;
     display: grid;
@@ -284,6 +284,20 @@
     box-shadow: 0 2px 8px #30140d33;
     font: 700 24px/1 "Segoe UI", sans-serif;
     text-decoration: none;
+    opacity: .8;
+    transition: opacity .12s ease-out, transform .12s ease-out;
+}
+[data-hide-back-to-top] .st-key-home a.back-to-top:not(:hover, :focus-visible) {
+    opacity: 0;
+    transform: translateY(12px);
+    transition-duration: .2s;
+}
+@media (hover: none) {
+    /* Without hover, a hidden button must not catch taps. */
+    [data-hide-back-to-top] .st-key-home a.back-to-top { pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .st-key-home a.back-to-top { transition: none; }
 }
 .st-key-home a.back-to-top:hover { background: #6e1e11; }
 .st-key-home a.back-to-top:focus-visible { outline: 3px solid #ffa51b; outline-offset: 2px; }

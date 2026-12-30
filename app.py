@@ -108,6 +108,43 @@ photo_monitor = st.components.v2.component(
 )
 
 
+# Show the back-to-top button on upward scrolling; hide it on downward or no scrolling.
+back_to_top_visibility = st.components.v2.component(
+    "back_to_top_visibility",
+    js="""
+        export default function() {
+            const root = document.documentElement;
+            const page = document.querySelector('[data-testid="stMain"]');
+            if (!page) return;
+            let last = page.scrollTop;
+            let timer;
+            function hide() {
+                clearTimeout(timer);
+                root.dataset.hideBackToTop = "";
+            }
+            function show() {
+                clearTimeout(timer);
+                delete root.dataset.hideBackToTop;
+                timer = setTimeout(hide, 2000);
+            }
+            function onScroll() {
+                const moved = page.scrollTop - last;
+                if (Math.abs(moved) < 4) return;
+                last = page.scrollTop;
+                if (moved > 0) hide();
+                else show();
+            }
+            page.addEventListener("scroll", onScroll, {passive: true});
+            hide();
+            return () => {
+                clearTimeout(timer);
+                page.removeEventListener("scroll", onScroll);
+            };
+        }
+    """,
+)
+
+
 def picture(product: Product) -> str:
     if product.isi:
         images = '<span aria-hidden="true">+</span>'.join(
@@ -460,6 +497,7 @@ if "resident" not in st.session_state:
 else:
     page.run()
     show_confirmation()
+    back_to_top_visibility(key="back_to_top_visibility")
     submitted_name = st.session_state.pop("remember_name", None)
     if submitted_name:
         name_history(key="save_name", data={"save": submitted_name})
