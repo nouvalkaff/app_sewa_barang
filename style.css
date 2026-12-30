@@ -7,6 +7,84 @@
 [data-testid="stHeader"] { display: none; }
 [data-testid="stMainBlockContainer"] { padding: 0 0 26px; max-width: none; }
 [data-testid="stAppViewContainer"] { background: var(--paper); }
+[data-testid="stDialog"]:has(.st-key-resident) {
+    background: #25170d55;
+    backdrop-filter: blur(6px);
+    padding-block: 16px;
+}
+[data-testid="stDialog"] > div:has(.st-key-resident) {
+    margin-block: auto;
+    border-radius: 20px;
+    box-shadow: 0 16px 60px #27150930;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #2c2624;
+}
+[role="dialog"]:has(.st-key-resident) > h2 {
+    padding: 28px 30px 6px;
+}
+[role="dialog"]:has(.st-key-resident) > h2 p {
+    font: 700 28px/1.25 "Segoe UI", sans-serif;
+    letter-spacing: -.6px;
+}
+[role="dialog"]:has(.st-key-resident) > div { padding: 0 30px 30px; }
+.st-key-resident [data-testid="stCaptionContainer"] p {
+    color: #706962;
+    font-size: 15px;
+    margin-bottom: 4px;
+}
+.st-key-resident [data-testid="stCaptionContainer"] { opacity: 1; }
+.st-key-resident label p { font-weight: 600; font-size: 15px; }
+.st-key-resident :is(#resident-name, [role="group"]) {
+    background: #fff;
+    border: 1px solid #d9d3cf;
+    border-radius: 8px;
+    min-height: 46px;
+}
+.st-key-resident :is(#resident-name, [role="group"]):focus-within {
+    outline: none;
+    border-color: var(--wine);
+    box-shadow: 0 0 0 3px #ffa51b30;
+}
+.st-key-resident [role="group"]:has(input:disabled) { background: #f7f5f2; }
+.st-key-resident input { font-size: 16px; }
+.st-key-resident_name { position: relative; z-index: 2; }
+.st-key-resident_name label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 15px;
+    font-weight: 600;
+}
+.st-key-resident_name input {
+    width: 100%;
+    padding: 0 12px;
+    color: #2c2624;
+}
+.st-key-resident_name [role="listbox"] {
+    position: absolute;
+    top: calc(100% + 4px);
+    width: 100%;
+    max-height: min(180px, 28dvh);
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #d9d3cf;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px #25170d20;
+}
+.st-key-resident_name [role="option"] {
+    padding: 10px 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.st-key-resident_name [role="option"]:is(:hover, [aria-selected="true"]) {
+    background: #fff3df;
+    color: var(--wine);
+}
+.st-key-enter_home button { height: 48px; margin-top: 6px; border-radius: 8px; }
+.st-key-enter_home button p { font-size: 16px; font-weight: 600; }
+@media(max-width: 540px) {
+    [role="dialog"]:has(.st-key-resident) > h2 { padding: 22px 20px 6px; }
+    [role="dialog"]:has(.st-key-resident) > div { padding: 0 20px 22px; }
+}
 :is(.st-key-home, .st-key-backdrop, .st-key-veil) {
     font-family: "Segoe UI", Arial, sans-serif;
     color: #2c2624;

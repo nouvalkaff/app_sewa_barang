@@ -2,13 +2,20 @@
 
 Katalog Streamlit dengan dua halaman, Beranda dan Keranjang. Satu pesanan mencakup satu bulan sewa dan pembelian plastik per kemasan. Keranjang mengikuti sesi Streamlit. Memuat ulang tab dapat memulai sesi baru.
 
+Saat membuka aplikasi, penghuni mengetik nama lalu mencari kos dan kamar di formulir. Pilihan kamar mengikuti kos yang dipilih. Saat checkout, aplikasi memasukkan data penghuni ke draf WhatsApp.
+
+Setelah formulir berhasil dikirim, browser menyimpan nama di `localStorage` untuk saran pada kunjungan berikutnya. Ketik awal nama lalu pilih saran dengan klik, sentuhan, atau tombol panah dan Enter. Pengguna lain di profil browser yang sama juga dapat melihat saran ini. Pilihan kos dan kamar hanya berlaku selama sesi.
+
 ## Isi proyek
 
 - `app.py` memuat UI, navigasi, pencarian, keranjang dan pesan WhatsApp.
+- `name_history.js` menangani riwayat dan saran nama di browser.
+- `rooms.py` memuat 10 kos dan 161 nomor kamar dari Daftar Properti dan Nomor Kamar.
 - `products.py` berisi 15 produk satuan dan 9 paket bulanan. Penghematan dihitung dari selisih jumlah tarif satuan dan tarif paket. Saat pengguna mengetik, katalog menampilkan produk dan paket yang cocok berdasarkan nama atau isi paket.
 - `style.css` berisi seluruh CSS kustom.
 - `requirements.txt` memasang Streamlit 1.61.1 dan python-dotenv.
 - `assets/` berisi 14 foto JPEG. Kedua ukuran plastik memakai foto yang sama. Lihat [daftar sumber](assets/SOURCES.md).
+- `.streamlit/config.toml` mengaktifkan penyajian foto statis. Aplikasi menyalin foto dari `assets/` ke `static/` dan memperbarui URL saat foto berubah agar browser dapat memakai cache. Jalankan Streamlit dari direktori proyek.
 - `.env.example` adalah templat kosong untuk konfigurasi lokal.
 - `.gitignore` mengecualikan lingkungan Python lokal, cache, `.env` dan secrets.
 
@@ -42,7 +49,7 @@ Foto web merupakan ilustrasi produk. Model dan spesifikasi fisik dapat berbeda. 
 
 ## Deploy ke Streamlit Community Cloud
 
-1. Push kode, aset, `.gitignore` dan `.env.example` ke GitHub. Simpan `.env` hanya di komputer lokal.
+1. Push kode, aset, `.streamlit/config.toml`, `static/.gitignore`, `.gitignore` dan `.env.example` ke GitHub. Simpan `.env` hanya di komputer lokal.
 2. Masuk ke [Streamlit Community Cloud](https://share.streamlit.io/) dengan akses ke repositori GitHub.
 3. Pilih Create app, lalu pilih opsi untuk deploy dari GitHub.
 4. Pilih repositori, branch yang berisi proyek, dan main file path `app.py`.

@@ -1,14 +1,17 @@
 import os
 import re
+import shutil
 from base64 import b64encode
 from html import escape
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 import streamlit as st
 from dotenv import dotenv_values
 
 from products import BUNDLES, BY_ID, PRODUCTS, Product
+from rooms import ROOMS
 
 ROOT = Path(__file__).resolve().parent
 
@@ -32,6 +35,11 @@ cart = st.session_state.setdefault("cart", {})
 for obsolete_id in cart.keys() - BY_ID.keys():
     del cart[obsolete_id]
 st.session_state.setdefault("query", "")
+use_static_photos = (
+    st.get_option("server.enableStaticServing")
+    and (ROOT / "static").is_dir()
+    and not st.session_state.get("embed_photos", False)
+)
 
 
 def rupiah(value: int) -> str:
@@ -42,10 +50,56 @@ def rate(product: Product) -> str:
     return rupiah(product.harga) + (" / bulan" if product.sewa else " / kemasan")
 
 
-@st.cache_data
-def photo(filename: str, modified: int) -> str:
+@st.cache_data(max_entries=64, show_spinner=False)
+def embedded_photo(filename: str, modified: int) -> str:
+    # The modification time invalidates cached data when an asset is replaced.
     data = (ROOT / "assets" / filename).read_bytes()
     return "data:image/jpeg;base64," + b64encode(data).decode("ascii")
+
+
+def photo(filename: str, modified: int) -> str:
+    source = ROOT / "assets" / filename
+    target = ROOT / "static" / filename
+    if use_static_photos:
+        try:
+            if not target.is_file() or target.stat().st_mtime_ns != modified:
+                # Publish a complete file, even when multiple sessions open together.
+                with TemporaryDirectory(dir=target.parent) as tmp:
+                    staged = Path(tmp) / filename
+                    shutil.copy2(source, staged)
+                    staged.replace(target)
+            return f"app/static/{quote(filename)}?v={modified}"
+        except OSError:
+            pass
+    return embedded_photo(filename, modified)
+
+
+def use_embedded_photos():
+    st.session_state.embed_photos = True
+
+
+# A static file can exist on the server while its URL fails in the browser.
+photo_monitor = st.components.v2.component(
+    "photo_monitor",
+    js="""
+        export default function({setTriggerValue}) {
+            const selector = 'img.product-photo:not([src^="data:"])';
+            let reported = false;
+            function check(image) {
+                if (!reported && image.complete && !image.naturalWidth) {
+                    reported = true;
+                    setTriggerValue("failed", true);
+                }
+            }
+            function onError(event) {
+                if (event.target.matches?.(selector)) check(event.target);
+            }
+            document.addEventListener("error", onError, true);
+            document.querySelectorAll(selector).forEach(check);
+            return () => document.removeEventListener("error", onError, true);
+        }
+    """,
+)
 
 
 def picture(product: Product) -> str:
@@ -58,7 +112,7 @@ def picture(product: Product) -> str:
             f'<span class="missing">Foto {escape(product.nama)} belum tersedia</span>'
         )
     source = photo(product.gambar, path.stat().st_mtime_ns)
-    return f'<img src="{source}" alt="{escape(product.nama)}">'
+    return f'<img class="product-photo" src="{source}" alt="{escape(product.nama)}" decoding="async">'
 
 
 def change(item_id: str, delta: int):
@@ -150,6 +204,64 @@ def update_query():
     st.session_state.query = st.session_state.search_input.query
 
 
+def clear_room():
+    st.session_state.room_choice = None
+
+
+name_history = st.components.v2.component(
+    "name_history",
+    isolate_styles=False,
+    js=(ROOT / "name_history.js").read_text(encoding="utf-8"),
+)
+
+
+@st.dialog("Data penghuni", dismissible=False)
+def ask_resident():
+    with st.container(key="resident"):
+        st.caption("Data ini akan muncul di draf WhatsApp.")
+        entry = name_history(
+            key="resident_name", default={"value": ""}, on_value_change=lambda: None
+        )
+        name = entry.value.strip()
+        property_name = st.selectbox(
+            "Nama kos",
+            list(ROOMS),
+            index=None,
+            placeholder="Cari atau pilih kos",
+            filter_mode="contains",
+            key="property_choice",
+            on_change=clear_room,
+        )
+        choices = ROOMS.get(property_name, ())
+        room = st.selectbox(
+            "Nomor kamar",
+            choices,
+            index=None,
+            placeholder="Cari atau pilih nomor kamar" if choices else "Pilih kos terlebih dahulu",
+            filter_mode="contains",
+            key="room_choice",
+            disabled=not choices,
+        )
+        if st.button(
+            "Lanjut ke Beranda",
+            type="primary",
+            width="stretch",
+            key="enter_home",
+            icon=":material/arrow_forward:",
+            icon_position="right",
+        ):
+            if not name:
+                st.error("Masukkan nama kamu.")
+            elif not property_name:
+                st.error("Pilih nama kos.")
+            elif room not in choices:
+                st.error("Pilih nomor kamar yang sesuai dengan kos kamu.")
+            else:
+                st.session_state.resident = (name, property_name, room)
+                st.session_state.remember_name = name
+                st.rerun()
+
+
 def catalog(background=False):
     with st.container(key="backdrop" if background else "home"):
         with st.container(key="bar", horizontal=True):
@@ -206,7 +318,14 @@ def catalog(background=False):
 
 
 def order_url(total: int) -> str:
-    lines = ["Halo Mr. Kost, saya ingin memesan:"]
+    name, property_name, room = st.session_state.resident
+    lines = [
+        "Halo Mr. Kost, saya ingin memesan:",
+        f"Nama: {name}",
+        f"Kos: {property_name}",
+        f"Kamar: {room}",
+        "",
+    ]
     for item_id, quantity in cart.items():
         product = BY_ID[item_id]
         kind = "Sewa 1 bulan" if product.sewa else "Beli"
@@ -291,5 +410,16 @@ def basket():
 
 home_page = st.Page(catalog, title="Beranda", default=True)
 cart_page = st.Page(basket, title="Keranjang", url_path="keranjang")
-st.navigation([home_page, cart_page], position="hidden").run()
-show_confirmation()
+page = st.navigation([home_page, cart_page], position="hidden")
+if "resident" not in st.session_state:
+    ask_resident()
+    catalog(background=True)
+else:
+    page.run()
+    show_confirmation()
+    submitted_name = st.session_state.pop("remember_name", None)
+    if submitted_name:
+        name_history(key="save_name", data={"save": submitted_name})
+
+if use_static_photos:
+    photo_monitor(key="photo_monitor", on_failed_change=use_embedded_photos)
