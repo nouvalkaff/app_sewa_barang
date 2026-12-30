@@ -482,7 +482,8 @@
 .st-key-panel button:disabled { opacity: .4; }
 .amount { display: block; text-align: right; }
 .cost-details { font-size: 16px; line-height: 1.5; }
-.st-key-panel .cost-note { margin: 18px 0 8px; padding: 10px 14px; border-radius: 6px; background: #fff3df; font-size: 15px; }
+.st-key-panel .cost-note { margin: 18px 0 8px; padding: 10px 14px 10px 32px; list-style: disc; border-radius: 6px; background: #fff3df; font-size: 15px; }
+.st-key-panel .cost-note li { margin: 0; padding: 1px 0; font-size: inherit; line-height: 1.5; }
 .cost-details div { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; color: #706962; }
 .cost-details span { text-align: right; }
 .st-key-calculation { margin-bottom: 8px; }

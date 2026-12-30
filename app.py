@@ -453,17 +453,35 @@ def line_cost(product: Product, quantity: int, plan: FirstRental) -> int:
     return plan.cost(amount) if product.sewa else amount
 
 
-def rental_note(plan: FirstRental) -> str:
-    share = f"{plan.billed_days} dari {plan.period_days} hari"
+def remaining_dates(plan: FirstRental, start: date) -> str:
+    if plan.due == start:
+        return " (jatuh tempo hari ini)"
+    return f" ({start:%d/%m/%Y} sampai jatuh tempo {plan.due:%d/%m/%Y})"
+
+
+def rental_notes(plan: FirstRental, start: date) -> list[str]:
     if plan.deferred:
-        return (
-            f"Sisa masa kost {plan.remaining} hari, jadi periode berjalan tidak ditagih. "
-            f"Biaya sewa pertama dihitung {share} dan dibayar pada {tanggal(plan.due)}."
-        )
-    return (
-        f"Sisa masa kost {plan.remaining} hari, dikurangi 7 hari persiapan barang. "
-        f"Biaya sewa pertama dihitung {share}."
-    )
+        reason = "jadi periode berjalan tidak ditagih"
+    else:
+        reason = f"dikurangi {PREPARATION_DAYS} hari persiapan barang"
+    return [
+        f"Sisa masa kost {plan.remaining} hari{remaining_dates(plan, start)}, {reason}.",
+        f"Biaya sewa pertama dihitung {plan.billed_days} dari {plan.period_days} hari.",
+    ]
+
+
+def payment_time(plan: FirstRental) -> str:
+    # A deferred first payment is billed together with the rent on the due date.
+    return f"{'pada' if plan.deferred else 'sebelum'} {tanggal(plan.payment_date)}"
+
+
+def joint_payment_notes(plan: FirstRental) -> list[str]:
+    if not plan.deferred:
+        return []
+    return [
+        "Pembayaran pertama dilakukan pada tanggal jatuh tempo sewa kost, sehingga "
+        "penghuni wajib membayar total biaya sewa kost + sewa barang."
+    ]
 
 
 def cost_rows(rows: list[tuple[str, str]]) -> str:
@@ -511,7 +529,7 @@ def calculation(items: list[tuple[Product, int]], plan: FirstRental, start: date
     return f'<div class="cost-details">{cost_rows(rows)}</div>'
 
 
-def order_url(total: int, monthly: int, plan: FirstRental) -> str:
+def order_url(total: int, monthly: int, plan: FirstRental, start: date) -> str:
     name, property_name, room, _ = st.session_state.resident
     lines = [
         "Halo Mr. Kost, saya ingin memesan barang berikut.",
@@ -545,20 +563,19 @@ def order_url(total: int, monthly: int, plan: FirstRental) -> str:
             if product.isi:
                 contents = ", ".join(part.nama for part in product.isi)
                 lines.append(f"_Isi: {contents}_")
-        if group and rental:
-            lines += [
-                "",
-                rental_note(plan),
-                f"Mulai {tanggal(plan.full_rate_from)}: {rupiah(monthly)}/bulan",
-            ]
-    lines += [
-        "",
-        f"*{'Total biaya pertama' if monthly else 'Total'}: {rupiah(total)}*",
-        "",
-        f"_Catatan: {PRODUCT_NOTE}_",
-        "",
-        "Mohon konfirmasinya. Terima kasih.",
-    ]
+    label, extra, notes = "Total", "", [PRODUCT_NOTE]
+    if monthly:
+        label = f"Total biaya pertama dibayar {payment_time(plan)}"
+        extra = " (+ biaya sewa kost)" if plan.deferred else ""
+        notes = [
+            " ".join(rental_notes(plan, start)),
+            *joint_payment_notes(plan),
+            f"Mulai {tanggal(plan.full_rate_from)}: {rupiah(monthly)}/bulan",
+            PRODUCT_NOTE,
+        ]
+    lines += ["", f"*{label}: {rupiah(total)}{extra}*", "", "Catatan:"]
+    lines += [f"- {note}" for note in notes]
+    lines += ["", "Mohon konfirmasinya. Terima kasih."]
     return f"https://wa.me/{WHATSAPP_NUMBER}?text=" + quote("\n".join(lines), safe="")
 
 
@@ -622,7 +639,13 @@ def basket():
                         f"{rupiah(monthly)}/bulan",
                     )
                 )
-                st.html(f'<p class="cost-note">{rental_note(plan)}</p>')
+                notes = [
+                    *rental_notes(plan, start),
+                    f"<b>Dibayar {payment_time(plan)}.</b>",
+                    *joint_payment_notes(plan),
+                ]
+                points = "".join(f"<li>{note}</li>" for note in notes)
+                st.html(f'<ul class="cost-note">{points}</ul>')
                 with st.container(key="calculation"):
                     with st.expander("Lihat cara hitung"):
                         st.html(calculation(items, plan, start))
@@ -636,7 +659,7 @@ def basket():
                     if cart and WHATSAPP_NUMBER:
                         st.link_button(
                             "Lanjut ke WhatsApp",
-                            order_url(total, monthly, plan),
+                            order_url(total, monthly, plan, start),
                             icon=":material/arrow_forward:",
                             icon_position="right",
                         )

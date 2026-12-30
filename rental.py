@@ -42,6 +42,13 @@ class FirstRental:
     deferred: bool  # Nothing is charged now; the first payment is on the due date.
     full_rate_from: date
 
+    @property
+    def payment_date(self) -> date:
+        """Handover deadline (order date + 7 days), or the due date if deferred."""
+        if self.deferred:
+            return self.due
+        return self.due - timedelta(days=self.billed_days)
+
     def cost(self, monthly: int) -> int:
         # Integer arithmetic, rounded to the nearest rupiah.
         doubled = 2 * monthly * self.billed_days + self.period_days
