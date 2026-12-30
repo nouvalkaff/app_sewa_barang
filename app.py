@@ -4,6 +4,7 @@ import shutil
 from base64 import b64encode
 from html import escape
 from pathlib import Path
+from string import capwords
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
@@ -104,7 +105,9 @@ photo_monitor = st.components.v2.component(
 
 def picture(product: Product) -> str:
     if product.isi:
-        images = '<span aria-hidden="true">+</span>'.join(picture(p) for p in product.isi)
+        images = '<span aria-hidden="true">+</span>'.join(
+            picture(p) for p in product.isi
+        )
         return f'<div class="bundle-photos">{images}</div>'
     path = ROOT / "assets" / product.gambar
     if not path.is_file():
@@ -134,8 +137,8 @@ def show_confirmation():
     st.html(
         '<div class="cart-notice" role="status" aria-live="polite">'
         '<span aria-hidden="true">✓</span>'
-        f'<div><b>{escape(item.nama)} ditambahkan</b>'
-        f'<div>Sekarang {cart[item_id]} {item.satuan} di keranjang</div></div></div>'
+        f"<div><b>{escape(item.nama)} ditambahkan</b>"
+        f"<div>Sekarang {cart[item_id]} {item.satuan} di keranjang</div></div></div>"
     )
 
 
@@ -148,7 +151,7 @@ def card_info(item: Product) -> str:
     return (
         f'{title}<small class="contents">{escape(item.rincian)}</small>'
         f'<div class="discount"><s>{rupiah(normal)}</s> '
-        f'<span>Hemat {rupiah(savings)}</span></div>'
+        f"<span>Hemat {rupiah(savings)}</span></div>"
         f'<b class="package-price">{rate(item)}</b>'
     )
 
@@ -237,7 +240,11 @@ def ask_resident():
             "Nomor kamar",
             choices,
             index=None,
-            placeholder="Cari atau pilih nomor kamar" if choices else "Pilih kos terlebih dahulu",
+            placeholder=(
+                "Cari atau pilih nomor kamar"
+                if choices
+                else "Pilih kos terlebih dahulu"
+            ),
             filter_mode="contains",
             key="room_choice",
             disabled=not choices,
@@ -292,7 +299,8 @@ def catalog(background=False):
                 ("Paket Bundling", "bundles", BUNDLES),
             ]:
                 group = [
-                    p for p in items
+                    p
+                    for p in items
                     if query in p.nama.casefold() or query in p.rincian.casefold()
                 ]
                 if not group:
@@ -319,23 +327,29 @@ def catalog(background=False):
 
 def order_url(total: int) -> str:
     name, property_name, room = st.session_state.resident
+    rentals = [BY_ID[item_id].sewa for item_id in cart]
+    if all(rentals):
+        action = "menyewa"
+    elif any(rentals):
+        action = "menyewa dan membeli"
+    else:
+        action = "membeli"
     lines = [
-        "Halo Mr. Kost, saya ingin memesan:",
-        f"Nama: {name}",
-        f"Kos: {property_name}",
-        f"Kamar: {room}",
+        f"Halo Mr. Kost, saya {capwords(name)} dari Kos {property_name} "
+        f"kamar nomor {room}. Saya ingin {action}:",
         "",
     ]
-    for item_id, quantity in cart.items():
+    for number, (item_id, quantity) in enumerate(cart.items(), start=1):
         product = BY_ID[item_id]
         kind = "Sewa 1 bulan" if product.sewa else "Beli"
-        lines.append(
-            f"- {product.nama} ({kind}): {quantity} {product.satuan} × "
+        item_line = (
+            f"{number}. {product.nama} ({kind}): {quantity} {product.satuan} × "
             f"{rupiah(product.harga)} = {rupiah(product.harga * quantity)}"
         )
         if product.isi:
-            lines.append(f"  Isi per paket: {product.rincian}")
-    lines.append(f"Total: {rupiah(total)}")
+            item_line += f" — Isi per paket: {product.rincian}"
+        lines.append(item_line)
+    lines.append(f"\n*Total: {rupiah(total)}*")
     return f"https://wa.me/{WHATSAPP_NUMBER}?text=" + quote("\n".join(lines), safe="")
 
 
@@ -401,7 +415,11 @@ def basket():
                             "Lanjut ke WhatsApp",
                             disabled=True,
                             key="empty_checkout",
-                            help="Nomor WhatsApp belum dikonfigurasi dengan benar." if cart else None,
+                            help=(
+                                "Nomor WhatsApp belum dikonfigurasi dengan benar."
+                                if cart
+                                else None
+                            ),
                             icon=":material/arrow_forward:",
                             icon_position="right",
                         )
