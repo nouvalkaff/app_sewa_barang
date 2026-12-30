@@ -1,80 +1,89 @@
 # Mr. Kost
 
-Katalog Streamlit dengan dua halaman, Beranda dan Keranjang. Satu pesanan mencakup satu bulan sewa dan pembelian plastik per kemasan. Keranjang mengikuti sesi Streamlit. Memuat ulang tab dapat memulai sesi baru.
+Mr. Kost itu web buat anak kos yang mau sewa perlengkapan kamar per bulan, kayak sapu, setrika, atau magic com. Pilih barangnya, masukin keranjang, terus langsung ke WhatsApp.
 
-Saat membuka aplikasi, penghuni mengetik nama lalu mencari kos dan kamar di formulir. Pilihan kamar mengikuti kos yang dipilih. Saat checkout, aplikasi memasukkan data penghuni ke draf WhatsApp.
+## Cara kerja
 
-Setelah formulir berhasil dikirim, browser menyimpan nama, kos, dan kamar di `localStorage`. Pada kunjungan berikutnya, formulir terisi otomatis dengan data terakhir dan penghuni cukup menekan "Lanjut ke Beranda". Nama yang pernah dipakai juga muncul sebagai saran. Ketik awal nama lalu pilih saran dengan klik, sentuhan, atau tombol panah dan Enter. Pengguna lain di profil browser yang sama juga dapat melihat data ini.
+1. Penghuni mengisi nama, kos, dan nomor kamar.
+2. Penghuni memilih barang atau paket, lalu membuka keranjang.
+3. Tombol "Lanjut ke WhatsApp" membuka draf pesan berisi data penghuni, daftar barang, dan total harga.
+4. Penghuni menekan Kirim di WhatsApp.
 
-## Isi proyek
+Satu pesanan berlaku untuk sewa satu bulan. Isi keranjang bisa hilang kalau halaman dimuat ulang.
 
-- `app.py` memuat UI, navigasi, pencarian, keranjang dan pesan WhatsApp.
-- `name_history.js` menangani saran nama dan data penghuni terakhir di browser.
-- `rooms.py` memuat 10 kos dan 161 nomor kamar dari Daftar Properti dan Nomor Kamar.
-- `products.py` berisi 15 produk satuan dan 9 paket bulanan. Penghematan dihitung dari selisih jumlah tarif satuan dan tarif paket. Saat pengguna mengetik, katalog menampilkan produk dan paket yang cocok berdasarkan nama atau isi paket.
-- `style.css` berisi seluruh CSS kustom.
-- `requirements.txt` memasang Streamlit 1.61.1 dan python-dotenv.
-- `assets/` berisi 14 foto JPEG. Kedua ukuran plastik memakai foto yang sama. Lihat [daftar sumber](assets/SOURCES.md).
-- `.streamlit/config.toml` mengaktifkan penyajian foto statis. Aplikasi menyalin foto dari `assets/` ke `static/` dan memperbarui URL saat foto berubah agar browser dapat memakai cache. Jalankan Streamlit dari direktori proyek.
-- `.env.example` adalah templat kosong untuk konfigurasi lokal.
-- `.gitignore` mengecualikan lingkungan Python lokal, cache, `.env` dan secrets.
+Data penghuni terakhir tersimpan di browser (`localStorage`), jadi formulir terisi otomatis pada kunjungan berikutnya. Orang lain yang memakai profil browser yang sama juga bisa melihatnya.
 
-## Menjalankan di Windows PowerShell
+## Menjalankan di komputer
 
-Buka terminal di folder proyek hasil clone GitHub. Jika `.env` belum ada, jalankan `Copy-Item .env.example .env` dan isi `WHATSAPP_NUMBER` di dalamnya. Gunakan Python 3.14.
+Perintah berikut untuk Windows PowerShell dengan Python 3.14. Jalankan dari folder proyek.
 
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
+1. Salin templat konfigurasi, lalu isi `WHATSAPP_NUMBER` di file `.env`.
 
-Jika memakai uv, gunakan langkah berikut.
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-```powershell
-uv venv --python 3.14 .venv
-uv pip install -r requirements.txt
-uv run --no-project python -m streamlit run app.py
-```
+2. Pasang dependensi dan jalankan aplikasi.
 
-Buka alamat lokal dari terminal. Port bawaan Streamlit adalah 8501.
+   ```powershell
+   py -3.14 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   .\.venv\Scripts\python.exe -m streamlit run app.py
+   ```
 
-## Sebelum menerima pesanan
+   Kalau memakai uv:
 
-Gunakan nomor WhatsApp bisnis berawalan 62 atau 08. Aplikasi mengubah awalan 08 menjadi 628. Variabel lingkungan didahulukan atas nilai di `.env`. Checkout nonaktif bila nomor kosong atau formatnya salah. Nomor tujuan terlihat oleh pelanggan pada tautan WhatsApp. Pengguna menekan Kirim di WhatsApp.
+   ```powershell
+   uv venv --python 3.14 .venv
+   uv pip install -r requirements.txt
+   uv run --no-project python -m streamlit run app.py
+   ```
 
-Tarif satuan mengikuti tabel halaman 2 Usulan Pendapatan Tambahan Kost Harapan 2. Katalog mengikuti gambar. Keranjang Pakaian Kotor memakai tarif simulasi Rp8.000/bulan. Dengan asumsi modal Rp40.000, lima bulan sewa menutup modal sebelum biaya lain. Setelah delapan bulan berbayar, sisa Rp24.000 sebelum perawatan, kerusakan, dan biaya lain. Sesuaikan dengan biaya aktual.
+3. Buka alamat yang muncul di terminal, biasanya `http://localhost:8501`.
 
-Foto web merupakan ilustrasi produk. Model dan spesifikasi fisik dapat berbeda. Hak penggunaan komersial foto belum diverifikasi. Untuk mengganti foto, simpan JPEG dengan nama yang sama atau ubah kolom gambar di products.py.
+### Nomor WhatsApp
+
+Gunakan nomor bisnis berawalan 62 atau 08. Awalan 08 otomatis diubah menjadi 628. Kalau nomornya kosong atau formatnya salah, tombol checkout tidak bisa ditekan.
+
+Variabel lingkungan `WHATSAPP_NUMBER` didahulukan atas isi `.env`. Pelanggan bisa melihat nomor ini di tautan WhatsApp.
 
 ## Deploy ke Streamlit Community Cloud
 
-1. Push kode, aset, `.streamlit/config.toml`, `static/.gitignore`, `.gitignore` dan `.env.example` ke GitHub. Simpan `.env` hanya di komputer lokal.
-2. Masuk ke [Streamlit Community Cloud](https://share.streamlit.io/) dengan akses ke repositori GitHub.
-3. Pilih Create app, lalu pilih opsi untuk deploy dari GitHub.
-4. Pilih repositori, branch yang berisi proyek, dan main file path `app.py`.
-5. Buka Advanced settings, pilih Python 3.14, lalu isi Secrets dengan `WHATSAPP_NUMBER="NOMOR_BISNIS"` di tingkat teratas. Ganti NOMOR_BISNIS dengan nomor tujuan dan pertahankan tanda kutip. Pilih Save dan Deploy.
-6. Periksa hasil dengan menambahkan Sapu dan Pengki, Tempat Sampah Pedal 10 Liter, dan Plastik Sampah 50 × 60 cm. Total masing-masing satu adalah Rp42.000. Periksa tujuan dan draf WhatsApp.
+1. Push proyek ke GitHub. Jangan sertakan `.env`.
+2. Masuk ke [Streamlit Community Cloud](https://share.streamlit.io/), pilih Create app, lalu deploy dari GitHub.
+3. Pilih repositori dan branch, lalu isi main file path dengan `app.py`.
+4. Di Advanced settings, pilih Python 3.14 dan isi Secrets dengan nomor tujuan:
 
-[Panduan deployment Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+   ```toml
+   WHATSAPP_NUMBER = "NOMOR_BISNIS"
+   ```
 
-## Kesesuaian dengan gambar
+5. Simpan dan deploy.
+6. Tes dengan memesan masing-masing satu Sapu dan Pengki, Tempat Sampah Pedal 10 Liter, dan Plastik Sampah 50 × 60 cm. Totalnya harus Rp42.000. Pastikan nomor tujuan dan isi draf WhatsApp benar.
 
-| Elemen | Status | Catatan |
-|---|---|---|
-| Header oranye, logo M dan Mr. Kost | Mirip | Huruf dan bentuk logo memakai CSS |
-| Teks pencarian | Sama | Placeholder sesuai gambar |
-| Ikon pencarian dan keranjang | Mirip | Ikon Material |
-| Badge | Sama | Mengikuti jumlah unit, mulai dari nol |
-| Judul dan nama kategori | Sama | Ejaan mengikuti gambar |
-| Katalog sewa | Sama | Urutan 5, 5, 3 pada desktop |
-| Kartu dan tombol Tambahkan | Mirip | Harga tampil sesuai konfirmasi |
-| Foto produk | Mirip | Foto web pengganti |
-| Kebutuhan Harian | Sama | Dua kartu horizontal di desktop |
-| Modal dan latar buram | Mirip | Halaman native dengan panel di tengah |
-| Judul Keranjang, nama dan satuan barang | Sama | Data dinamis |
-| Ikon tutup dan hapus | Mirip | Ikon Material |
-| Pilih Barang Lain dan Lanjut ke WhatsApp | Mirip | Teks sesuai gambar, ukuran responsif |
-| Identitas font dan foto asli secara persis | Tidak bisa | File sumber asli belum tersedia |
+Lihat juga [panduan deployment Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
 
-Kontrol jumlah, tarif, subtotal per baris, total dan tampilan kosong mengikuti permintaan tambahan. Versi ponsel menggunakan dua kolom sewa dan satu kolom kebutuhan harian.
+## Isi proyek
+
+| File                     | Isi                                                                        |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `app.py`                 | Tampilan, pencarian, keranjang, dan pesan WhatsApp                         |
+| `products.py`            | 15 produk satuan dan 9 paket, lengkap dengan harga                         |
+| `rooms.py`               | 10 kos dan 161 nomor kamar                                                 |
+| `name_history.js`        | Saran nama dan data penghuni terakhir di browser                           |
+| `style.css`              | Seluruh CSS kustom                                                         |
+| `assets/`                | Foto produk, logo, ikon tab, dan font ([daftar sumber](assets/SOURCES.md)) |
+| `static/`                | Salinan aset yang dibuat otomatis oleh aplikasi                            |
+| `.streamlit/config.toml` | Tema dan penyajian file statis                                             |
+
+## Mengubah katalog
+
+Harga, produk, dan paket ada di `products.py`. Nilai hemat paket dihitung otomatis dari selisih harga satuan dan harga paket. Daftar kos dan kamar ada di `rooms.py`.
+
+Untuk mengganti foto, simpan file JPEG atau PNG di `assets/` dengan nama yang sama, atau ubah nama filenya di `products.py`.
+
+## Catatan harga dan foto
+
+Tarif satuan berasal dari halaman 2 Usulan Pendapatan Tambahan Kost Harapan 2. Tarif Keranjang Pakaian Kotor (Rp8.000 per bulan) masih simulasi: dengan asumsi modal Rp40.000, modal kembali setelah lima bulan sewa, belum termasuk perawatan, kerusakan, dan biaya lain. Sesuaikan dengan biaya aktual.
+
+Foto produk hanya ilustrasi, jadi model dan warna barang bisa berbeda. Hak penggunaan komersialnya belum diverifikasi.
