@@ -128,17 +128,15 @@
     gap: 4.2vw;
     color: var(--wine);
 }
-.brand { font-size: 34px; font-weight: 700; letter-spacing: -1px; white-space: nowrap; }
-.brand b {
-    display: inline-block;
-    font: bold 36px/44px Georgia, serif;
-    text-align: center;
-    background: var(--wine);
-    color: #ffae28;
-    width: 55px;
-    border-radius: 6px;
-    margin-right: 6px;
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: black;
+    font: 600 36px/1.2 "Nunito", "Segoe UI", sans-serif;
+    white-space: nowrap;
 }
+.brand img { width: 58px; height: 58px; }
 .st-key-bar form[role="search"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 72px;
@@ -172,10 +170,28 @@
 }
 .st-key-bar form[role="search"] button:hover:not(:disabled) { background: #6e1e11; }
 .st-key-bar form[role="search"] button span { font: 26px/1 "Material Symbols Rounded"; }
-.st-key-basket { grid-template-columns: auto auto; gap: 12px; }
-.st-key-open button { padding: 0; gap: 12px; }
-.st-key-open p { font-size: 21px; }
-.st-key-bar button span[data-testid="stIconMaterial"] { font-size: 28px; }
+/* The button fills both columns, so the count beside the icon is clickable too. */
+.st-key-basket { grid-template-columns: 44px auto; gap: 6px; }
+.st-key-basket > .st-key-open { grid-area: 1 / 1 / 2 / 3; }
+.st-key-basket > :has(.count) { grid-area: 1 / 2; padding-right: 8px; z-index: 1; pointer-events: none; }
+.st-key-open :is(div:has(button), button) { width: 100%; }
+.st-key-open button {
+    justify-content: flex-start;
+    padding: 0 0 0 16px; /* The 34px icon is centered on a 16px wrapper. */
+    min-height: 44px;
+    color: black;
+}
+.st-key-open button > div { justify-content: flex-start; }
+.st-key-home .st-key-open button:hover:not(:disabled) { background: #ffffff30; color: black; }
+/* The label stays available to screen readers. */
+.st-key-open button [data-testid="stMarkdownContainer"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.st-key-bar button span[data-testid="stIconMaterial"] { width: 34px; height: 34px; font-size: 34px; line-height: 1; }
 .count {
     display: block;
     background: var(--wine);
@@ -428,10 +444,9 @@
     .st-key-bar > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
     .st-key-bar form[role="search"] { grid-template-columns: minmax(0, 1fr) 48px; }
     .st-key-bar input[type="search"] { font-size: 16px; padding: 0 6px; }
-    .brand { font-size: 22px; }
-    .brand b { width: 36px; font-size: 26px; line-height: 34px; }
-    .st-key-open p, .st-key-catalog button p { font-size: 15px; }
-    .st-key-basket, .st-key-open button { gap: 4px; }
+    .brand { font-size: 24px; gap: 8px; }
+    .brand img { width: 44px; height: 44px; }
+    .st-key-catalog button p { font-size: 15px; }
     .st-key-catalog h1 { font-size: 27px; }
     .st-key-catalog h2 { font-size: 19px; }
     .st-key-catalog h2[id] { scroll-margin-top: 160px; }

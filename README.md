@@ -4,12 +4,12 @@ Katalog Streamlit dengan dua halaman, Beranda dan Keranjang. Satu pesanan mencak
 
 Saat membuka aplikasi, penghuni mengetik nama lalu mencari kos dan kamar di formulir. Pilihan kamar mengikuti kos yang dipilih. Saat checkout, aplikasi memasukkan data penghuni ke draf WhatsApp.
 
-Setelah formulir berhasil dikirim, browser menyimpan nama di `localStorage` untuk saran pada kunjungan berikutnya. Ketik awal nama lalu pilih saran dengan klik, sentuhan, atau tombol panah dan Enter. Pengguna lain di profil browser yang sama juga dapat melihat saran ini. Pilihan kos dan kamar hanya berlaku selama sesi.
+Setelah formulir berhasil dikirim, browser menyimpan nama, kos, dan kamar di `localStorage`. Pada kunjungan berikutnya, formulir terisi otomatis dengan data terakhir dan penghuni cukup menekan "Lanjut ke Beranda". Nama yang pernah dipakai juga muncul sebagai saran. Ketik awal nama lalu pilih saran dengan klik, sentuhan, atau tombol panah dan Enter. Pengguna lain di profil browser yang sama juga dapat melihat data ini.
 
 ## Isi proyek
 
 - `app.py` memuat UI, navigasi, pencarian, keranjang dan pesan WhatsApp.
-- `name_history.js` menangani riwayat dan saran nama di browser.
+- `name_history.js` menangani saran nama dan data penghuni terakhir di browser.
 - `rooms.py` memuat 10 kos dan 161 nomor kamar dari Daftar Properti dan Nomor Kamar.
 - `products.py` berisi 15 produk satuan dan 9 paket bulanan. Penghematan dihitung dari selisih jumlah tarif satuan dan tarif paket. Saat pengguna mengetik, katalog menampilkan produk dan paket yang cocok berdasarkan nama atau isi paket.
 - `style.css` berisi seluruh CSS kustom.

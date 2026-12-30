@@ -33,7 +33,10 @@ def whatsapp_number() -> str:
 
 WHATSAPP_NUMBER = whatsapp_number()
 st.set_page_config(
-    page_title="Mr. Kost", layout="wide", initial_sidebar_state="collapsed"
+    page_title="Mr. Kost",
+    page_icon=ROOT / "assets" / "favicon.png",
+    layout="wide",
+    initial_sidebar_state="collapsed",
 )
 st.html(ROOT / "style.css")
 cart = st.session_state.setdefault("cart", {})
@@ -59,7 +62,9 @@ def rate(product: Product) -> str:
 def embedded_photo(filename: str, modified: int) -> str:
     # The modification time invalidates cached data when an asset is replaced.
     data = (ROOT / "assets" / filename).read_bytes()
-    mime = "image/png" if filename.lower().endswith(".png") else "image/jpeg"
+    mime = {".png": "image/png", ".woff2": "font/woff2"}.get(
+        Path(filename).suffix.lower(), "image/jpeg"
+    )
     return f"data:{mime};base64," + b64encode(data).decode("ascii")
 
 
@@ -78,6 +83,16 @@ def photo(filename: str, modified: int) -> str:
         except OSError:
             pass
     return embedded_photo(filename, modified)
+
+
+def asset(filename: str) -> str:
+    return photo(filename, (ROOT / "assets" / filename).stat().st_mtime_ns)
+
+
+st.html(
+    '<style>@font-face { font-family: "Nunito"; font-weight: 500 700; '
+    f'font-display: swap; src: url("{asset("nunito.woff2")}") format("woff2"); }}</style>'
+)
 
 
 def use_embedded_photos():
@@ -260,6 +275,18 @@ name_history = st.components.v2.component(
 )
 
 
+def restore_resident():
+    # Browser data can be outdated, so only restore choices that still exist.
+    last = st.session_state.resident_name.last
+    if not isinstance(last, dict) or st.session_state.get("property_choice"):
+        return
+    property_name, room = last.get("property"), last.get("room")
+    if isinstance(property_name, str) and property_name in ROOMS:
+        st.session_state.property_choice = property_name
+        if room in ROOMS[property_name]:
+            st.session_state.room_choice = room
+
+
 @st.dialog("Data penghuni", dismissible=False)
 def ask_resident():
     with st.container(key="resident"):
@@ -267,7 +294,10 @@ def ask_resident():
             "Nama kamu, nama kos, dan nomor kamar akan muncul di pesan WhatsApp saat kamu memesan barang."
         )
         entry = name_history(
-            key="resident_name", default={"value": ""}, on_value_change=lambda: None
+            key="resident_name",
+            default={"value": ""},
+            on_value_change=lambda: None,
+            on_last_change=restore_resident,
         )
         name = entry.value.strip()
         property_name = st.selectbox(
@@ -309,14 +339,16 @@ def ask_resident():
                 st.error("Pilih nomor kamar yang sesuai dengan kos kamu.")
             else:
                 st.session_state.resident = (name, property_name, room)
-                st.session_state.remember_name = name
                 st.rerun()
 
 
 def catalog(background=False):
     with st.container(key="backdrop" if background else "home"):
         with st.container(key="bar", horizontal=True):
-            st.html('<div class="brand"><b>M</b> Mr. Kost</div>')
+            st.html(
+                f'<div class="brand"><img class="product-photo" src="{asset("logo.png")}" alt="">'
+                "Mr. Kost</div>"
+            )
             live_search(
                 key="search_input",
                 data={"query": st.session_state.query, "disabled": background},
@@ -498,9 +530,9 @@ else:
     page.run()
     show_confirmation()
     back_to_top_visibility(key="back_to_top_visibility")
-    submitted_name = st.session_state.pop("remember_name", None)
-    if submitted_name:
-        name_history(key="save_name", data={"save": submitted_name})
+    # Keep this mounted: a quick rerun could remove it before the browser saves.
+    saved = dict(zip(("name", "property", "room"), st.session_state.resident))
+    name_history(key="save_resident", data={"save": saved})
 
 if use_static_photos:
     photo_monitor(key="photo_monitor", on_failed_change=use_embedded_photos)

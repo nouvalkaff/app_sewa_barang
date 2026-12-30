@@ -15,3 +15,9 @@
 - [nasi.jpg](https://www.giztop.com/media/catalog/product/cache/dc206057cdd42d7e34b9d36e347785ca/x/i/xiaomi_mijia_small_rice_cooker.jpg)
 - [panci.jpg](https://img14.360buyimg.com/pop/jfs/t1/93845/26/26433/32889/6620f53bF40376fa2/1861df1ddd84278c.png)
 - [plastik.jpg](https://www.hygienesystem.it/4059-medium_default/hygiene-system-sacchi-immondizia-neri-50x60-cm-rotolo-20-pz.jpg)
+
+## Identitas
+
+- `logo.png` berasal dari logo milik Mr. Kost, versi hitam dengan latar transparan untuk header.
+- `favicon.png` adalah logo hitam dengan latar oranye untuk ikon tab browser.
+- [nunito.woff2](https://fonts.google.com/specimen/Nunito) memakai lisensi SIL Open Font License 1.1.

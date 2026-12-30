@@ -1,4 +1,5 @@
 const storageKey = "mr-kost:resident-names:v1";
+const lastKey = "mr-kost:last-resident:v1";
 const normalize = name => name.trim().toLocaleLowerCase("id-ID");
 
 function readNames() {
@@ -10,11 +11,22 @@ function readNames() {
     }
 }
 
-export default function({parentElement, data, setStateValue}) {
+function readLast() {
+    try {
+        const last = JSON.parse(localStorage.getItem(lastKey));
+        if (typeof last?.name === "string") return last;
+    } catch {
+        // Unreadable data is treated as a first visit.
+    }
+    return {name: readNames()[0] ?? ""};
+}
+
+export default function({parentElement, data, setStateValue, setTriggerValue}) {
     if (data?.save) {
-        const previous = readNames().filter(name => normalize(name) !== normalize(data.save));
+        const previous = readNames().filter(name => normalize(name) !== normalize(data.save.name));
         try {
-            localStorage.setItem(storageKey, JSON.stringify([data.save, ...previous]));
+            localStorage.setItem(storageKey, JSON.stringify([data.save.name, ...previous]));
+            localStorage.setItem(lastKey, JSON.stringify(data.save));
         } catch {
             // Private browsing or a full storage quota must not block checkout.
         }
@@ -29,6 +41,12 @@ export default function({parentElement, data, setStateValue}) {
                    aria-autocomplete="list" aria-controls="resident-options" aria-expanded="false">
             <div id="resident-options" role="listbox" aria-label="Nama sebelumnya" hidden></div>
         `;
+        const last = readLast();
+        if (last.name) {
+            parentElement.querySelector("input").value = last.name;
+            setStateValue("value", last.name);
+            setTriggerValue("last", last);
+        }
     }
     const input = parentElement.querySelector("input");
     const list = parentElement.querySelector('[role="listbox"]');
