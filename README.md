@@ -1,6 +1,6 @@
 # Mr. Kost
 
-Mr. Kost itu web buat anak kos yang mau sewa perlengkapan kamar per bulan, kayak sapu, setrika, atau magic com. Pilih barangnya, masukin keranjang, terus langsung ke WhatsApp.
+Mr. Kost adalah aplikasi web bagi penghuni kos untuk menyewa perlengkapan kamar secara bulanan, seperti sapu, setrika, atau penanak nasi (_magic com_). Penghuni cukup memilih barang, memasukkannya ke keranjang, lalu melanjutkan pemesanan melalui WhatsApp.
 
 ## Cara kerja
 
