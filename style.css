@@ -195,8 +195,8 @@
 :is(.st-key-open_faq, .st-key-faq_home) button { min-height: 44px; color: black; }
 :is(.st-key-open_faq, .st-key-faq_home) button p { font-size: 18px; font-weight: 600; }
 .st-key-faq_home button:hover:not(:disabled) { background: #ffffff30; color: black; }
-.st-key-bar .st-key-open_faq button { padding-inline: 16px; border-radius: 6px; background: var(--wine); color: white; }
-.st-key-home .st-key-open_faq button:hover:not(:disabled) { background: #6e1e11; color: white; }
+.st-key-bar .st-key-open_faq button { padding-inline: 16px; border-radius: 6px; border: 2px solid black; }
+.st-key-home .st-key-open_faq button:hover:not(:disabled) { background: #ffffff30; color: black; }
 .st-key-open_faq button:focus-visible { outline: 2px solid black; outline-offset: 2px; }
 .st-key-bar .st-key-open_faq button span[data-testid="stIconMaterial"] { width: 22px; height: 22px; font-size: 22px; }
 .count {
