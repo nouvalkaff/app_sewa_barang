@@ -1,0 +1,295 @@
+import os
+import re
+from base64 import b64encode
+from html import escape
+from pathlib import Path
+from urllib.parse import quote
+
+import streamlit as st
+from dotenv import dotenv_values
+
+from products import BUNDLES, BY_ID, PRODUCTS, Product
+
+ROOT = Path(__file__).resolve().parent
+
+
+def whatsapp_number() -> str:
+    number = os.getenv("WHATSAPP_NUMBER")
+    if number is None:
+        number = dotenv_values(ROOT / ".env", interpolate=False).get("WHATSAPP_NUMBER")
+    digits = re.sub(r"[ ()-]", "", (number or "").strip()).removeprefix("+")
+    if digits.startswith("08"):
+        digits = "62" + digits[1:]
+    return digits if re.fullmatch(r"[1-9][0-9]{7,14}", digits) else ""
+
+
+WHATSAPP_NUMBER = whatsapp_number()
+st.set_page_config(
+    page_title="Mr. Kost", layout="wide", initial_sidebar_state="collapsed"
+)
+st.html(ROOT / "style.css")
+cart = st.session_state.setdefault("cart", {})
+for obsolete_id in cart.keys() - BY_ID.keys():
+    del cart[obsolete_id]
+st.session_state.setdefault("query", "")
+
+
+def rupiah(value: int) -> str:
+    return f"Rp{value:,}".replace(",", ".")
+
+
+def rate(product: Product) -> str:
+    return rupiah(product.harga) + (" / bulan" if product.sewa else " / kemasan")
+
+
+@st.cache_data
+def photo(filename: str, modified: int) -> str:
+    data = (ROOT / "assets" / filename).read_bytes()
+    return "data:image/jpeg;base64," + b64encode(data).decode("ascii")
+
+
+def picture(product: Product) -> str:
+    if product.isi:
+        images = '<span aria-hidden="true">+</span>'.join(picture(p) for p in product.isi)
+        return f'<div class="bundle-photos">{images}</div>'
+    path = ROOT / "assets" / product.gambar
+    if not path.is_file():
+        return (
+            f'<span class="missing">Foto {escape(product.nama)} belum tersedia</span>'
+        )
+    source = photo(product.gambar, path.stat().st_mtime_ns)
+    return f'<img src="{source}" alt="{escape(product.nama)}">'
+
+
+def change(item_id: str, delta: int):
+    basket = st.session_state.cart
+    quantity = basket.get(item_id, 0) + delta
+    if quantity > 0:
+        basket[item_id] = quantity
+    else:
+        basket.pop(item_id, None)
+    if delta > 0:
+        st.session_state.added = item_id
+
+
+def show_confirmation():
+    item_id = st.session_state.pop("added", None)
+    if item_id not in cart:
+        return
+    item = BY_ID[item_id]
+    st.html(
+        '<div class="cart-notice" role="status" aria-live="polite">'
+        '<span aria-hidden="true">✓</span>'
+        f'<div><b>{escape(item.nama)} ditambahkan</b>'
+        f'<div>Sekarang {cart[item_id]} {item.satuan} di keranjang</div></div></div>'
+    )
+
+
+def card_info(item: Product) -> str:
+    title = f"<strong>{escape(item.nama)}</strong>"
+    if not item.isi:
+        return f"{title}<small>{rate(item)}</small>"
+    normal = sum(part.harga for part in item.isi)
+    savings = normal - item.harga
+    return (
+        f'{title}<small class="contents">{escape(item.rincian)}</small>'
+        f'<div class="discount"><s>{rupiah(normal)}</s> '
+        f'<span>Hemat {rupiah(savings)}</span></div>'
+        f'<b class="package-price">{rate(item)}</b>'
+    )
+
+
+live_search = st.components.v2.component(
+    "catalog_search",
+    isolate_styles=False,
+    html="""
+        <form role="search">
+            <input type="search" aria-label="Cari" autocomplete="off"
+                   placeholder="Cari perlengkapan dan kebutuhan harian">
+            <button type="submit" aria-label="Cari" title="Cari">
+                <span aria-hidden="true" translate="no">search</span>
+            </button>
+        </form>
+    """,
+    js="""
+        export default function({parentElement, data, setStateValue}) {
+            const form = parentElement.querySelector("form");
+            const input = form.querySelector("input");
+            if (!input.dataset.ready) {
+                input.value = data.query;
+                input.dataset.ready = "true";
+            }
+            input.disabled = data.disabled;
+            form.querySelector("button").disabled = data.disabled;
+            let pending;
+            function search() {
+                clearTimeout(pending);
+                pending = undefined;
+                form.closest('[data-testid="stMain"]')?.scrollTo(0, 0);
+                setStateValue("query", input.value);
+            }
+            input.oninput = event => {
+                clearTimeout(pending);
+                if (!event.isComposing) pending = setTimeout(search, 120);
+            };
+            input.onblur = () => {
+                if (pending) search();
+            };
+            input.oncompositionend = search;
+            form.onsubmit = event => {
+                event.preventDefault();
+                search();
+            };
+            return () => clearTimeout(pending);
+        }
+    """,
+)
+
+
+def update_query():
+    st.session_state.query = st.session_state.search_input.query
+
+
+def catalog(background=False):
+    with st.container(key="backdrop" if background else "home"):
+        with st.container(key="bar", horizontal=True):
+            st.html('<div class="brand"><b>M</b> Mr. Kost</div>')
+            live_search(
+                key="search_input",
+                data={"query": st.session_state.query, "disabled": background},
+                on_query_change=update_query,
+            )
+            with st.container(key="basket", horizontal=True):
+                if st.button(
+                    "Keranjang",
+                    icon=":material/shopping_cart:",
+                    key="open",
+                    disabled=background,
+                ):
+                    st.switch_page(cart_page)
+                pulse = " pulse" if "added" in st.session_state else ""
+                st.html(f'<span class="count{pulse}">{sum(cart.values())}</span>')
+
+        with st.container(key="catalog"):
+            st.html("<h1>Perlengkapan Sewa</h1>")
+            query = st.session_state.query.strip().casefold()
+            found = False
+            for heading, grid, items in [
+                ("Pilihan Barang Sewa", "rent", [p for p in PRODUCTS if p.sewa]),
+                ("Kebutuhan Harian", "daily", [p for p in PRODUCTS if not p.sewa]),
+                ("Paket Bundling", "bundles", BUNDLES),
+            ]:
+                group = [
+                    p for p in items
+                    if query in p.nama.casefold() or query in p.rincian.casefold()
+                ]
+                if not group:
+                    continue
+                found = True
+                st.html(f"<h2>{heading}</h2>")
+                with st.container(key=grid, horizontal=True):
+                    for item in group:
+                        with st.container(key=f"card_{item.id}"):
+                            st.html(picture(item))
+                            with st.container(key=f"details_{item.id}"):
+                                st.html(card_info(item))
+                                st.button(
+                                    "Tambahkan",
+                                    key=f"add_{item.id}",
+                                    width="stretch",
+                                    on_click=change,
+                                    args=(item.id, 1),
+                                    disabled=background,
+                                )
+            if not found:
+                st.write("Barang tidak ditemukan")
+
+
+def order_url(total: int) -> str:
+    lines = ["Halo Mr. Kost, saya ingin memesan:"]
+    for item_id, quantity in cart.items():
+        product = BY_ID[item_id]
+        kind = "Sewa 1 bulan" if product.sewa else "Beli"
+        lines.append(
+            f"- {product.nama} ({kind}): {quantity} {product.satuan} × "
+            f"{rupiah(product.harga)} = {rupiah(product.harga * quantity)}"
+        )
+        if product.isi:
+            lines.append(f"  Isi per paket: {product.rincian}")
+    lines.append(f"Total: {rupiah(total)}")
+    return f"https://wa.me/{WHATSAPP_NUMBER}?text=" + quote("\n".join(lines), safe="")
+
+
+def cart_row(product: Product, quantity: int):
+    key = product.id
+    kind = "Sewa" if product.sewa else "Beli"
+    contents = f"<small>{escape(product.rincian)}</small>" if product.isi else ""
+    with st.container(key=f"row_{key}", horizontal=True):
+        st.html(picture(product))
+        st.html(
+            f"<strong>{escape(product.nama)}</strong>{contents}"
+            f"<small>{kind} · {quantity} {product.satuan}</small><small>{rate(product)}</small>"
+        )
+        with st.container(key=f"qty_{key}", horizontal=True):
+            for delta, symbol, label in [(-1, "−", "Kurangi"), (1, "+", "Tambah")]:
+                if delta == 1:
+                    st.html(f"<b>{quantity}</b>")
+                st.button(
+                    symbol,
+                    key=f"{label}_{key}",
+                    help=f"{label} {product.nama}",
+                    disabled=quantity == 1 and delta < 0,
+                    on_click=change,
+                    args=(key, delta),
+                )
+        st.html(f'<b class="amount">{rupiah(product.harga * quantity)}</b>')
+        st.button(
+            "",
+            icon=":material/delete:",
+            key=f"delete_{key}",
+            help=f"Hapus {product.nama}",
+            on_click=change,
+            args=(key, -quantity),
+        )
+
+
+def basket():
+    with st.container(key="veil"):
+        with st.container(key="panel"):
+            with st.container(key="title", horizontal=True):
+                st.html("<h2>Keranjang</h2>")
+                if st.button("", icon=":material/close:", key="close", help="Tutup"):
+                    st.switch_page(home_page)
+            if not cart:
+                st.html('<p class="empty">Keranjang masih kosong</p>')
+            for item_id, quantity in cart.items():
+                cart_row(BY_ID[item_id], quantity)
+            total = sum(BY_ID[key].harga * qty for key, qty in cart.items())
+            st.html(f'<div class="total">Total <b>{rupiah(total)}</b></div>')
+            with st.container(key="actions", horizontal=True):
+                if st.button("Pilih Barang Lain", key="back"):
+                    st.switch_page(home_page)
+                with st.container(key="checkout", width="content"):
+                    if cart and WHATSAPP_NUMBER:
+                        st.link_button(
+                            "Lanjut ke WhatsApp",
+                            order_url(total),
+                            icon=":material/arrow_forward:",
+                            icon_position="right",
+                        )
+                    else:
+                        st.button(
+                            "Lanjut ke WhatsApp",
+                            disabled=True,
+                            key="empty_checkout",
+                            help="Nomor WhatsApp belum dikonfigurasi dengan benar." if cart else None,
+                            icon=":material/arrow_forward:",
+                            icon_position="right",
+                        )
+    catalog(background=True)
+
+
+home_page = st.Page(catalog, title="Beranda", default=True)
+cart_page = st.Page(basket, title="Keranjang", url_path="keranjang")
+st.navigation([home_page, cart_page], position="hidden").run()
+show_confirmation()
