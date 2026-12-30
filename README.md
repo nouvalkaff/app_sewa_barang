@@ -13,6 +13,8 @@ Satu pesanan berlaku untuk sewa satu bulan. Isi keranjang bisa hilang kalau hala
 
 Data penghuni terakhir tersimpan di browser (`localStorage`), jadi formulir terisi otomatis pada kunjungan berikutnya. Orang lain yang memakai profil browser yang sama juga bisa melihatnya.
 
+Syarat dan ketentuan sewa ada di halaman FAQ (`/faq`). Halaman ini bisa dibuka lewat tautan langsung tanpa mengisi data penghuni.
+
 ## Menjalankan di komputer
 
 Perintah berikut untuk Windows PowerShell dengan Python 3.14. Jalankan dari folder proyek.
@@ -70,6 +72,7 @@ Lihat juga [panduan deployment Streamlit](https://docs.streamlit.io/deploy/strea
 | `app.py`                 | Tampilan, pencarian, keranjang, dan pesan WhatsApp                         |
 | `products.py`            | 15 produk satuan dan 9 paket, lengkap dengan harga                         |
 | `rooms.py`               | 10 kos dan 161 nomor kamar                                                 |
+| `faq.html`               | Isi halaman FAQ: syarat, ketentuan, dan contoh perhitungan biaya           |
 | `name_history.js`        | Saran nama dan data penghuni terakhir di browser                           |
 | `style.css`              | Seluruh CSS kustom                                                         |
 | `assets/`                | Foto produk, logo, ikon tab, dan font ([daftar sumber](assets/SOURCES.md)) |

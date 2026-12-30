@@ -342,18 +342,26 @@ def ask_resident():
                 st.rerun()
 
 
+def brand():
+    st.html(
+        f'<div class="brand"><img class="product-photo" src="{asset("logo.png")}" alt="">'
+        "Mr. Kost</div>"
+    )
+
+
 def catalog(background=False):
     with st.container(key="backdrop" if background else "home"):
         with st.container(key="bar", horizontal=True):
-            st.html(
-                f'<div class="brand"><img class="product-photo" src="{asset("logo.png")}" alt="">'
-                "Mr. Kost</div>"
-            )
+            brand()
             live_search(
                 key="search_input",
                 data={"query": st.session_state.query, "disabled": background},
                 on_query_change=update_query,
             )
+            if st.button(
+                "FAQ", icon=":material/help:", key="open_faq", disabled=background
+            ):
+                st.switch_page(faq_page)
             with st.container(key="basket", horizontal=True):
                 if st.button(
                     "Keranjang",
@@ -533,10 +541,23 @@ def basket():
     catalog(background=True)
 
 
+def faq():
+    with st.container(key="faq"):
+        with st.container(key="faq_bar", horizontal=True):
+            brand()
+            if st.button("Beranda", icon=":material/arrow_back:", key="faq_home"):
+                st.switch_page(home_page)
+        st.html(ROOT / "faq.html")
+
+
 home_page = st.Page(catalog, title="Beranda", default=True)
 cart_page = st.Page(basket, title="Keranjang", url_path="keranjang")
-page = st.navigation([home_page, cart_page], position="hidden")
-if "resident" not in st.session_state:
+faq_page = st.Page(faq, title="FAQ", url_path="faq")
+page = st.navigation([home_page, cart_page, faq_page], position="hidden")
+if page == faq_page:
+    # The terms stay readable from a direct link, before resident data is filled in.
+    page.run()
+elif "resident" not in st.session_state:
     ask_resident()
     catalog(background=True)
 else:
