@@ -1,14 +1,15 @@
 # Sumber foto katalog
 
-- [sapu.jpg](https://media.bunnings.com.au/api/public/content/8cc2195d70f54fe7ac2fec53cd1284cb?t=w1200&v=586aec65)
-- [pengki.jpg](https://i5.walmartimages.com/seo/Treelen-Broom-whit-Dustpan-Combo-Set-for-House-Floor-Cleaning-Green_8be4e088-603e-4005-9340-08314cc39b76.829eba249aa1252b85f5848e1aae9585.jpeg)
+- [sapu.jpg](https://www.lionstar.co.id/product/BM-30)
+- [pengki.jpg](https://www.ikea.com/us/en/p/pepprig-dustpan-and-broom-gray-green-90567630/)
 - [pedal10.jpg](https://vivamknetwork.co.uk/media/catalog/product/cache/a95cd6208f6f304d3ecd6458151997d3/1/4/14879.jpg)
-- [pedal20.jpg](https://www.bricodeco.ma/media/catalog/product/cache/83bd0b3ae0a32a27ae5670bf9a46bf50/1/0/106890_3.jpg)
-- [bluetooth.jpg](https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full/100/MTA-26223598/bardi_indonesia_bardi_smart_led_bluetooth_9w_rgbww_bulb_-exclusive-_-_original_full01_jikh8ub.jpg)
+- [pedal20.jpg](https://kateishop.com/products/curver-essentials-pedal-bin-20-liters-grey)
+- [bluetooth.jpg](https://rabit.co.id/product/smart-bulb-10w-bluetooth/)
 - [wifi.jpg](https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full/MTA-7918172/bardi-indonesia_bardi-indonesia-home-automation-rgb-ww-smart-light-bulb--12-w--wifi-wireless-iot--multi-colour_full01.jpg)
 - [setrika.jpg](https://d91ztqmtx7u1k.cloudfront.net/ClientContent/Images/ExtraLarge/philips-gc-101570-steam-iron-20260127183537677.webp)
 - [pengering.jpg](https://www.dateks.lv/images/pic/2400/2400/831/1561.jpg)
-- [laundry.jpg](https://m.media-amazon.com/images/I/41Qvo%2BAf6nL._AC_UF894%2C1000_QL80_.jpg)
+- [laundry.jpg](https://www.charlies.co.uk/strata-tall-flexi-laundry-basket-cool-grey/)
+- `laundry.png` menggunakan foto `laundry.jpg` sebagai referensi untuk versi katalog berlatar transparan.
 - [teko.jpg](https://cdn.moglix.com/p/UGkKvnwWMIqO4-xxlarge.jpg)
 - [telur.jpg](https://media.adeo.com/mkp/b77d236818f91203a4e4e4a4067f6a1a/media.jpg?fit=bounds&format=jpg&height=3000&quality=80&width=3000)
 - [nasi.jpg](https://www.giztop.com/media/catalog/product/cache/dc206057cdd42d7e34b9d36e347785ca/x/i/xiaomi_mijia_small_rice_cooker.jpg)

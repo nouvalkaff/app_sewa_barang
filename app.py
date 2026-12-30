@@ -15,6 +15,10 @@ from products import BUNDLES, BY_ID, PRODUCTS, Product
 from rooms import ROOMS
 
 ROOT = Path(__file__).resolve().parent
+PRODUCT_NOTE = (
+    "Perbedaan model dan warna dapat terjadi. "
+    "Kegunaan barang kami pastikan tetap sama."
+)
 
 
 def whatsapp_number() -> str:
@@ -55,7 +59,8 @@ def rate(product: Product) -> str:
 def embedded_photo(filename: str, modified: int) -> str:
     # The modification time invalidates cached data when an asset is replaced.
     data = (ROOT / "assets" / filename).read_bytes()
-    return "data:image/jpeg;base64," + b64encode(data).decode("ascii")
+    mime = "image/png" if filename.lower().endswith(".png") else "image/jpeg"
+    return f"data:{mime};base64," + b64encode(data).decode("ascii")
 
 
 def photo(filename: str, modified: int) -> str:
@@ -221,7 +226,9 @@ name_history = st.components.v2.component(
 @st.dialog("Data penghuni", dismissible=False)
 def ask_resident():
     with st.container(key="resident"):
-        st.caption("Data ini akan muncul di draf WhatsApp.")
+        st.caption(
+            "Nama kamu, nama kos, dan nomor kamar akan muncul di pesan WhatsApp saat kamu memesan barang."
+        )
         entry = name_history(
             key="resident_name", default={"value": ""}, on_value_change=lambda: None
         )
@@ -290,9 +297,10 @@ def catalog(background=False):
                 st.html(f'<span class="count{pulse}">{sum(cart.values())}</span>')
 
         with st.container(key="catalog"):
-            st.html("<h1>Perlengkapan Sewa</h1>")
+            st.html('<h1 id="atas-katalog" tabindex="-1">Perlengkapan Sewa</h1>')
+            st.html(f'<p class="product-note">{PRODUCT_NOTE}</p>')
             query = st.session_state.query.strip().casefold()
-            found = False
+            sections = []
             for heading, grid, items in [
                 ("Pilihan Barang Sewa", "rent", [p for p in PRODUCTS if p.sewa]),
                 ("Kebutuhan Harian", "daily", [p for p in PRODUCTS if not p.sewa]),
@@ -303,10 +311,28 @@ def catalog(background=False):
                     for p in items
                     if query in p.nama.casefold() or query in p.rincian.casefold()
                 ]
-                if not group:
-                    continue
-                found = True
-                st.html(f"<h2>{heading}</h2>")
+                if group:
+                    sections.append((heading, grid, group))
+            if not sections:
+                st.write("Barang tidak ditemukan")
+                return
+
+            links = "".join(
+                f'<a href="#kategori-{grid}">{heading}</a>'
+                for heading, grid, _ in sections
+            )
+            inert = " inert" if background else ""
+            back_to_top = "" if background else (
+                '<a class="back-to-top" href="#atas-katalog" '
+                'aria-label="Kembali ke atas" title="Kembali ke atas">↑</a>'
+            )
+            st.html(
+                '<p class="category-label" id="pilih-kategori">Pilih Kategori</p>'
+                f'<nav class="category-nav" aria-labelledby="pilih-kategori"{inert}>{links}</nav>'
+                + back_to_top
+            )
+            for heading, grid, group in sections:
+                st.html(f'<h2 id="kategori-{grid}" tabindex="-1">{heading}</h2>')
                 with st.container(key=grid, horizontal=True):
                     for item in group:
                         with st.container(key=f"card_{item.id}"):
@@ -321,8 +347,6 @@ def catalog(background=False):
                                     args=(item.id, 1),
                                     disabled=background,
                                 )
-            if not found:
-                st.write("Barang tidak ditemukan")
 
 
 def order_url(total: int) -> str:
@@ -350,6 +374,7 @@ def order_url(total: int) -> str:
             item_line += f" — Isi per paket: {product.rincian}"
         lines.append(item_line)
     lines.append(f"\n*Total: {rupiah(total)}*")
+    lines.append(f"\nCatatan: {PRODUCT_NOTE}")
     return f"https://wa.me/{WHATSAPP_NUMBER}?text=" + quote("\n".join(lines), safe="")
 
 
