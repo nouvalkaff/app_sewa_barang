@@ -192,13 +192,24 @@
     clip-path: inset(50%);
 }
 .st-key-bar button span[data-testid="stIconMaterial"] { width: 34px; height: 34px; font-size: 34px; line-height: 1; }
-:is(.st-key-open_faq, .st-key-faq_home) button { min-height: 44px; color: black; }
-:is(.st-key-open_faq, .st-key-faq_home) button p { font-size: 18px; font-weight: 600; }
+.st-key-faq_home button { min-height: 44px; color: black; }
+.st-key-faq_home button p { font-size: 18px; font-weight: 600; }
 .st-key-faq_home button:hover:not(:disabled) { background: #ffffff30; color: black; }
-.st-key-bar .st-key-open_faq button { padding-inline: 16px; border-radius: 6px; border: 2px solid black; }
+.st-key-bar .st-key-open_faq button {
+    color: black;
+    position: relative;
+    height: 35px;
+    min-height: 0;
+    padding: 0 9px;
+    border: 2px solid black;
+    border-radius: 6px;
+}
+/* Keeps a 44px tap area around the smaller box. */
+.st-key-open_faq button::after { content: ""; position: absolute; inset: -9px -2px; }
+.st-key-bar .st-key-open_faq button p { font-size: 15px; font-weight: 600; line-height: 1; }
 .st-key-home .st-key-open_faq button:hover:not(:disabled) { background: #ffffff30; color: black; }
 .st-key-open_faq button:focus-visible { outline: 2px solid black; outline-offset: 2px; }
-.st-key-bar .st-key-open_faq button span[data-testid="stIconMaterial"] { width: 22px; height: 22px; font-size: 22px; }
+.st-key-bar .st-key-open_faq button span[data-testid="stIconMaterial"] { width: 18px; height: 18px; font-size: 18px; }
 .count {
     display: block;
     background: var(--wine);
@@ -497,8 +508,7 @@
     .st-key-bar { grid-template-columns: 1fr auto auto; padding-block: 14px; gap: 12px 4px; }
     .st-key-faq_bar { padding-block: 14px; }
     .st-key-faq_home button { padding-inline: 8px; }
-    .st-key-bar .st-key-open_faq button { padding-inline: 12px; }
-    :is(.st-key-open_faq, .st-key-faq_home) button p { font-size: 16px; }
+    .st-key-faq_home button p { font-size: 16px; }
     .st-key-faq h1 { font-size: 27px; }
     .st-key-faq h2 { font-size: 19px; }
     .st-key-bar > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
