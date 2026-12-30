@@ -2,6 +2,7 @@ import os
 import re
 import shutil
 from base64 import b64encode
+from datetime import date
 from html import escape
 from pathlib import Path
 from string import capwords
@@ -12,6 +13,7 @@ import streamlit as st
 from dotenv import dotenv_values
 
 from products import BUNDLES, BY_ID, PRODUCTS, Product
+from rental import PREPARATION_DAYS, FirstRental, first_rental, tanggal, today
 from rooms import ROOMS
 
 ROOT = Path(__file__).resolve().parent
@@ -275,11 +277,18 @@ name_history = st.components.v2.component(
 )
 
 
-def restore_resident():
+DUE_DAYS = range(1, 32)
+
+
+def restore_resident(last):
     # Browser data can be outdated, so only restore choices that still exist.
-    last = st.session_state.resident_name.last
-    if not isinstance(last, dict) or st.session_state.get("property_choice"):
+    if not isinstance(last, dict) or st.session_state.get("resident_restored"):
         return
+    st.session_state.resident_restored = True
+    if st.session_state.get("property_choice"):
+        return
+    if last.get("due_day") in DUE_DAYS:
+        st.session_state.due_day_choice = last["due_day"]
     property_name, room = last.get("property"), last.get("room")
     if isinstance(property_name, str) and property_name in ROOMS:
         st.session_state.property_choice = property_name
@@ -291,14 +300,16 @@ def restore_resident():
 def ask_resident():
     with st.container(key="resident"):
         st.caption(
-            "Nama kamu, nama kos, dan nomor kamar akan muncul di pesan WhatsApp saat kamu memesan barang."
+            "Data ini akan muncul di pesan WhatsApp saat kamu memesan barang. "
+            "Tanggal jatuh tempo dipakai untuk menghitung biaya sewa pertama."
         )
         entry = name_history(
             key="resident_name",
-            default={"value": ""},
+            default={"value": "", "last": None},
             on_value_change=lambda: None,
-            on_last_change=restore_resident,
+            on_last_change=lambda: None,
         )
+        restore_resident(entry.last)
         name = entry.value.strip()
         property_name = st.selectbox(
             "Nama kos",
@@ -323,6 +334,15 @@ def ask_resident():
             key="room_choice",
             disabled=not choices,
         )
+        due_day = st.selectbox(
+            "Tanggal jatuh tempo sewa kost",
+            DUE_DAYS,
+            index=None,
+            format_func=lambda day: f"Setiap tanggal {day}",
+            placeholder="Pilih tanggal bayar sewa kost",
+            filter_mode="contains",
+            key="due_day_choice",
+        )
         if st.button(
             "Lanjut ke Beranda",
             type="primary",
@@ -337,8 +357,10 @@ def ask_resident():
                 st.error("Pilih nama kos.")
             elif room not in choices:
                 st.error("Pilih nomor kamar yang sesuai dengan kos kamu.")
+            elif due_day is None:
+                st.error("Pilih tanggal jatuh tempo sewa kost.")
             else:
-                st.session_state.resident = (name, property_name, room)
+                st.session_state.resident = (name, property_name, room, due_day)
                 st.rerun()
 
 
@@ -426,8 +448,71 @@ def catalog(background=False):
                                 )
 
 
-def order_url(total: int) -> str:
-    name, property_name, room = st.session_state.resident
+def line_cost(product: Product, quantity: int, plan: FirstRental) -> int:
+    amount = product.harga * quantity
+    return plan.cost(amount) if product.sewa else amount
+
+
+def rental_note(plan: FirstRental) -> str:
+    share = f"{plan.billed_days} dari {plan.period_days} hari"
+    if plan.deferred:
+        return (
+            f"Sisa masa kost {plan.remaining} hari, jadi periode berjalan tidak ditagih. "
+            f"Biaya sewa pertama dihitung {share} dan dibayar pada {tanggal(plan.due)}."
+        )
+    return (
+        f"Sisa masa kost {plan.remaining} hari, dikurangi 7 hari persiapan barang. "
+        f"Biaya sewa pertama dihitung {share}."
+    )
+
+
+def cost_rows(rows: list[tuple[str, str]]) -> str:
+    return "".join(
+        f"<div>{escape(label)} <span>{value}</span></div>" for label, value in rows
+    )
+
+
+def calculation(items: list[tuple[Product, int]], plan: FirstRental, start: date) -> str:
+    rows = [
+        ("Tanggal pemesanan", tanggal(start)),
+        ("Jatuh tempo kost", tanggal(plan.due)),
+        ("Sisa masa kost", f"{plan.remaining} hari"),
+        ("Dasar hitungan 1 bulan", f"{plan.period_days} hari"),
+    ]
+    if plan.deferred:
+        discount = PREPARATION_DAYS - plan.remaining
+        rows += [
+            ("Potongan hari", f"{PREPARATION_DAYS} − {plan.remaining} = {discount} hari"),
+            (
+                "Hari yang dihitung",
+                f"{plan.period_days} − {discount} = {plan.billed_days} hari",
+            ),
+        ]
+    else:
+        rows.append(
+            (
+                "Hari yang dihitung",
+                f"{plan.remaining} − {PREPARATION_DAYS} = {plan.billed_days} hari",
+            )
+        )
+    for item, quantity in items:
+        if not item.sewa:
+            continue
+        units = f"{quantity} × " if quantity > 1 else ""
+        rounded = item.harga * quantity * plan.billed_days % plan.period_days
+        rows.append(
+            (
+                item.nama,
+                f"{plan.billed_days} / {plan.period_days} × {units}{rupiah(item.harga)} = "
+                f"<b>{rupiah(line_cost(item, quantity, plan))}</b>"
+                + (" (dibulatkan)" if rounded else ""),
+            )
+        )
+    return f'<div class="cost-details">{cost_rows(rows)}</div>'
+
+
+def order_url(total: int, monthly: int, plan: FirstRental) -> str:
+    name, property_name, room, _ = st.session_state.resident
     lines = [
         "Halo Mr. Kost, saya ingin memesan barang berikut.",
         "",
@@ -435,9 +520,10 @@ def order_url(total: int) -> str:
         f"Nama: {capwords(name)}",
         f"Kos: {property_name}",
         f"Kamar: {room}",
+        f"Jatuh tempo kost: {tanggal(plan.due)}",
     ]
     number = 0
-    for heading, rental in [("Sewa 1 Bulan", True), ("Pembelian", False)]:
+    for heading, rental in [("Biaya Sewa Pertama", True), ("Pembelian", False)]:
         group = [
             (BY_ID[item_id], quantity)
             for item_id, quantity in cart.items()
@@ -448,18 +534,26 @@ def order_url(total: int) -> str:
         for product, quantity in group:
             number += 1
             amount = f"{quantity} {product.satuan}"
-            if quantity > 1:
+            if product.sewa:
+                amount += f" × {rupiah(product.harga)}/bulan"
+            elif quantity > 1:
                 amount += f" × {rupiah(product.harga)}"
             lines.append(
                 f"{number}. {product.nama} ({amount}): "
-                f"{rupiah(product.harga * quantity)}"
+                f"{rupiah(line_cost(product, quantity, plan))}"
             )
             if product.isi:
                 contents = ", ".join(part.nama for part in product.isi)
                 lines.append(f"_Isi: {contents}_")
+        if group and rental:
+            lines += [
+                "",
+                rental_note(plan),
+                f"Mulai {tanggal(plan.full_rate_from)}: {rupiah(monthly)}/bulan",
+            ]
     lines += [
         "",
-        f"*Total: {rupiah(total)}*",
+        f"*{'Total biaya pertama' if monthly else 'Total'}: {rupiah(total)}*",
         "",
         f"_Catatan: {PRODUCT_NOTE}_",
         "",
@@ -468,7 +562,7 @@ def order_url(total: int) -> str:
     return f"https://wa.me/{WHATSAPP_NUMBER}?text=" + quote("\n".join(lines), safe="")
 
 
-def cart_row(product: Product, quantity: int):
+def cart_row(product: Product, quantity: int, plan: FirstRental):
     key = product.id
     kind = "Sewa" if product.sewa else "Beli"
     contents = f"<small>{escape(product.rincian)}</small>" if product.isi else ""
@@ -490,7 +584,7 @@ def cart_row(product: Product, quantity: int):
                     on_click=change,
                     args=(key, delta),
                 )
-        st.html(f'<b class="amount">{rupiah(product.harga * quantity)}</b>')
+        st.html(f'<b class="amount">{rupiah(line_cost(product, quantity, plan))}</b>')
         st.button(
             "",
             icon=":material/delete:",
@@ -510,10 +604,31 @@ def basket():
                     st.switch_page(home_page)
             if not cart:
                 st.html('<p class="empty">Keranjang masih kosong</p>')
+            start = today()
+            plan = first_rental(st.session_state.resident[3], start)
             for item_id, quantity in cart.items():
-                cart_row(BY_ID[item_id], quantity)
-            total = sum(BY_ID[key].harga * qty for key, qty in cart.items())
-            st.html(f'<div class="total">Total <b>{rupiah(total)}</b></div>')
+                cart_row(BY_ID[item_id], quantity, plan)
+            items = [(BY_ID[key], quantity) for key, quantity in cart.items()]
+            total = sum(line_cost(item, qty, plan) for item, qty in items)
+            monthly = sum(item.harga * qty for item, qty in items if item.sewa)
+            if monthly:
+                purchases = sum(item.harga * qty for item, qty in items if not item.sewa)
+                rows = [("Biaya sewa pertama", rupiah(total - purchases))]
+                if purchases:
+                    rows.append(("Pembelian", rupiah(purchases)))
+                rows.append(
+                    (
+                        f"Sewa mulai {tanggal(plan.full_rate_from)}",
+                        f"{rupiah(monthly)}/bulan",
+                    )
+                )
+                st.html(f'<p class="cost-note">{rental_note(plan)}</p>')
+                with st.container(key="calculation"):
+                    with st.expander("Lihat cara hitung"):
+                        st.html(calculation(items, plan, start))
+                st.html(f'<div class="cost-details">{cost_rows(rows)}</div>')
+            label = "Total biaya pertama" if monthly else "Total"
+            st.html(f'<div class="total">{label} <b>{rupiah(total)}</b></div>')
             with st.container(key="actions", horizontal=True):
                 if st.button("Pilih Barang Lain", key="back"):
                     st.switch_page(home_page)
@@ -521,7 +636,7 @@ def basket():
                     if cart and WHATSAPP_NUMBER:
                         st.link_button(
                             "Lanjut ke WhatsApp",
-                            order_url(total),
+                            order_url(total, monthly, plan),
                             icon=":material/arrow_forward:",
                             icon_position="right",
                         )
@@ -565,8 +680,9 @@ else:
     show_confirmation()
     back_to_top_visibility(key="back_to_top_visibility")
     # Keep this mounted: a quick rerun could remove it before the browser saves.
-    saved = dict(zip(("name", "property", "room"), st.session_state.resident))
+    saved = dict(zip(("name", "property", "room", "due_day"), st.session_state.resident))
     name_history(key="save_resident", data={"save": saved})
 
-if use_static_photos:
+# A photo rerun while the dialog is open could clear the restored resident data.
+if use_static_photos and (page == faq_page or "resident" in st.session_state):
     photo_monitor(key="photo_monitor", on_failed_change=use_embedded_photos)

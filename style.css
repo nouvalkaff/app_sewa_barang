@@ -481,6 +481,15 @@
 .st-key-panel [class*="st-key-delete_"] button { color: #796f67; }
 .st-key-panel button:disabled { opacity: .4; }
 .amount { display: block; text-align: right; }
+.cost-details { font-size: 16px; line-height: 1.5; }
+.st-key-panel .cost-note { margin: 18px 0 8px; padding: 10px 14px; border-radius: 6px; background: #fff3df; font-size: 15px; }
+.cost-details div { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; color: #706962; }
+.cost-details span { text-align: right; }
+.st-key-calculation { margin-bottom: 8px; }
+.st-key-calculation details { border: 1px solid var(--line); border-radius: 6px; }
+.st-key-calculation summary p { font-size: 15px; font-weight: 600; color: var(--wine); }
+.st-key-calculation .cost-details { font-size: 15px; }
+.st-key-calculation b { color: #2c2624; }
 .total { display: flex; justify-content: space-between; font-size: 21px; padding: 18px 0 24px; }
 .empty { padding: 45px 0; text-align: center; }
 .st-key-back button, .st-key-checkout a, .st-key-checkout button:disabled {

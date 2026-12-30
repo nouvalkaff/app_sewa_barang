@@ -4,12 +4,12 @@ Mr. Kost adalah aplikasi web bagi penghuni kos untuk menyewa perlengkapan kamar 
 
 ## Cara kerja
 
-1. Penghuni mengisi nama, kos, dan nomor kamar.
+1. Penghuni mengisi nama, kos, nomor kamar, dan tanggal jatuh tempo sewa kost.
 2. Penghuni memilih barang atau paket, lalu membuka keranjang.
-3. Tombol "Lanjut ke WhatsApp" membuka draf pesan berisi data penghuni, daftar barang, dan total harga.
+3. Tombol "Lanjut ke WhatsApp" membuka draf pesan berisi data penghuni, daftar barang, dan total biaya pertama.
 4. Penghuni menekan Kirim di WhatsApp.
 
-Satu pesanan berlaku untuk sewa satu bulan. Isi keranjang bisa hilang kalau halaman dimuat ulang.
+Biaya sewa pertama dihitung otomatis dari sisa masa kost, sesuai rumus di halaman FAQ. Setelah itu berlaku tarif bulanan penuh. Isi keranjang bisa hilang kalau halaman dimuat ulang.
 
 Data penghuni terakhir tersimpan di browser (`localStorage`), jadi formulir terisi otomatis pada kunjungan berikutnya. Orang lain yang memakai profil browser yang sama juga bisa melihatnya.
 
@@ -61,7 +61,7 @@ Variabel lingkungan `WHATSAPP_NUMBER` didahulukan atas isi `.env`. Pelanggan bis
    ```
 
 5. Simpan dan deploy.
-6. Tes dengan memesan masing-masing satu Sapu dan Pengki, Tempat Sampah Pedal 10 Liter, dan Plastik Sampah 50 × 60 cm. Totalnya harus Rp42.000. Pastikan nomor tujuan dan isi draf WhatsApp benar.
+6. Tes dengan memilih tanggal jatuh tempo tepat 7 hari dari hari ini, lalu memesan masing-masing satu Sapu dan Pengki, Tempat Sampah Pedal 10 Liter, dan Plastik Sampah 50 × 60 cm. Totalnya harus Rp42.000. Pastikan nomor tujuan dan isi draf WhatsApp benar.
 
 Lihat juga [panduan deployment Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
 
@@ -73,6 +73,7 @@ Lihat juga [panduan deployment Streamlit](https://docs.streamlit.io/deploy/strea
 | `products.py`            | 15 produk satuan dan 9 paket, lengkap dengan harga                         |
 | `rooms.py`               | 10 kos dan 161 nomor kamar                                                 |
 | `faq.html`               | Isi halaman FAQ: syarat, ketentuan, dan contoh perhitungan biaya           |
+| `rental.py`              | Perhitungan biaya sewa pertama                                             |
 | `name_history.js`        | Saran nama dan data penghuni terakhir di browser                           |
 | `style.css`              | Seluruh CSS kustom                                                         |
 | `assets/`                | Foto produk, logo, ikon tab, dan font ([daftar sumber](assets/SOURCES.md)) |

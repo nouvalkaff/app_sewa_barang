@@ -21,7 +21,7 @@ function readLast() {
     return {name: readNames()[0] ?? ""};
 }
 
-export default function({parentElement, data, setStateValue, setTriggerValue}) {
+export default function({parentElement, data, setStateValue}) {
     if (data?.save) {
         const previous = readNames().filter(name => normalize(name) !== normalize(data.save.name));
         try {
@@ -45,7 +45,7 @@ export default function({parentElement, data, setStateValue, setTriggerValue}) {
         if (last.name) {
             parentElement.querySelector("input").value = last.name;
             setStateValue("value", last.name);
-            setTriggerValue("last", last);
+            setStateValue("last", last);
         }
     }
     const input = parentElement.querySelector("input");
