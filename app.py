@@ -420,30 +420,43 @@ def catalog(background=False):
 
 def order_url(total: int) -> str:
     name, property_name, room = st.session_state.resident
-    rentals = [BY_ID[item_id].sewa for item_id in cart]
-    if all(rentals):
-        action = "menyewa"
-    elif any(rentals):
-        action = "menyewa dan membeli"
-    else:
-        action = "membeli"
     lines = [
-        f"Halo Mr. Kost, saya {capwords(name)} dari Kos {property_name} "
-        f"kamar nomor {room}. Saya ingin {action}:",
+        "Halo Mr. Kost, saya ingin memesan barang berikut.",
         "",
+        "*Data Penghuni*",
+        f"Nama: {capwords(name)}",
+        f"Kos: {property_name}",
+        f"Kamar: {room}",
     ]
-    for number, (item_id, quantity) in enumerate(cart.items(), start=1):
-        product = BY_ID[item_id]
-        kind = "Sewa 1 bulan" if product.sewa else "Beli"
-        item_line = (
-            f"{number}. {product.nama} ({kind}): {quantity} {product.satuan} × "
-            f"{rupiah(product.harga)} = {rupiah(product.harga * quantity)}"
-        )
-        if product.isi:
-            item_line += f" — Isi per paket: {product.rincian}"
-        lines.append(item_line)
-    lines.append(f"\n*Total: {rupiah(total)}*")
-    lines.append(f"\nCatatan: {PRODUCT_NOTE}")
+    number = 0
+    for heading, rental in [("Sewa 1 Bulan", True), ("Pembelian", False)]:
+        group = [
+            (BY_ID[item_id], quantity)
+            for item_id, quantity in cart.items()
+            if BY_ID[item_id].sewa == rental
+        ]
+        if group:
+            lines += ["", f"*{heading}*"]
+        for product, quantity in group:
+            number += 1
+            amount = f"{quantity} {product.satuan}"
+            if quantity > 1:
+                amount += f" × {rupiah(product.harga)}"
+            lines.append(
+                f"{number}. {product.nama} ({amount}): "
+                f"{rupiah(product.harga * quantity)}"
+            )
+            if product.isi:
+                contents = ", ".join(part.nama for part in product.isi)
+                lines.append(f"_Isi: {contents}_")
+    lines += [
+        "",
+        f"*Total: {rupiah(total)}*",
+        "",
+        f"_Catatan: {PRODUCT_NOTE}_",
+        "",
+        "Mohon konfirmasinya. Terima kasih.",
+    ]
     return f"https://wa.me/{WHATSAPP_NUMBER}?text=" + quote("\n".join(lines), safe="")
 
 
